@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#3730a3" />
+  <title>Sistem Penilaian & Semakan PRS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+  <!-- 顶部栏 -->
+  <header class="bg-indigo-800 text-white shadow">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 id="txt-title" class="text-lg sm:text-xl font-bold">Sistem Penilaian & Semakan PRS</h1>
+        <p id="txt-period-banner" class="text-xs text-indigo-200 mt-0.5"></p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-1 bg-indigo-950/60 p-1 rounded-xl">
+          <button type="button" onclick="setLang('bm')" id="btn-bm" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-indigo-900">BM</button>
+          <button type="button" onclick="setLang('zh')" id="btn-zh" class="px-3 py-1 rounded-lg text-xs font-bold text-indigo-100 hover:bg-indigo-900">中文</button>
+        </div>
+        <button type="button" onclick="openTujuanModal()" id="btn-tujuan" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-900 shadow-sm"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
+    <!-- ==================== 0. 锁定页（关闭全部系统 / 暂时停用） ==================== -->
+    <section id="page-lock" class="hidden max-w-xl mx-auto">
+      <div id="lock-card" class="bg-white rounded-2xl shadow-lg border-2 p-6 sm:p-8 space-y-5 text-center">
+        <div id="lock-badge" class="inline-block px-4 py-1 rounded-full text-xs font-extrabold uppercase"></div>
+        <h2 id="lock-heading" class="text-2xl font-extrabold"></h2>
+        <p id="lock-message" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
+
+        <div class="pt-4 border-t border-slate-200 space-y-3 text-left">
+          <label id="lock-admin-label" class="block text-xs font-bold text-slate-600"></label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="lock-admin-pwd" type="password" onkeydown="if(event.key==='Enter') unlockFromLockPage()" class="flex-1 border rounded-xl px-4 py-2.5 text-sm" />
+            <button type="button" onclick="unlockFromLockPage()" id="lock-admin-btn" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-5 py-2.5 rounded-xl text-sm whitespace-nowrap"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 1. 入口：选 SESI + 管理员密码 ==================== -->
+    <section id="page-entry" class="space-y-6 max-w-2xl mx-auto">
+      <div class="bg-white rounded-2xl shadow-sm border p-6 space-y-5">
+        <div class="text-center space-y-1">
+          <h2 id="en-title" class="text-xl font-bold text-slate-800"></h2>
+          <p id="en-sub" class="text-sm text-slate-500"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <button type="button" onclick="enterSesi('PAGI')" class="p-6 rounded-2xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 transition text-center space-y-1">
+            <div id="en-pagi-title" class="text-xl font-extrabold text-amber-900"></div>
+            <div id="en-pagi-desc" class="text-xs text-amber-800"></div>
+          </button>
+
+          <button type="button" onclick="enterSesi('PETANG')" class="p-6 rounded-2xl border-2 border-indigo-300 bg-indigo-50 hover:bg-indigo-100 transition text-center space-y-1">
+            <div id="en-petang-title" class="text-xl font-extrabold text-indigo-900"></div>
+            <div id="en-petang-desc" class="text-xs text-indigo-800"></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 管理员密码区 -->
+      <div class="bg-white rounded-2xl shadow-sm border p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <input id="entry-admin-pwd" type="password" onkeydown="if(event.key==='Enter') loginAdminFromEntry()" class="flex-1 border rounded-xl px-4 py-2.5 text-sm" />
+          <button type="button" onclick="loginAdminFromEntry()" id="en-btn-admin" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold px-5 py-2.5 rounded-xl text-sm whitespace-nowrap"></button>
+        </div>
+        <p id="en-admin-hint" class="text-xs text-slate-400"></p>
+      </div>
+    </section>
+
+    <!-- ==================== 2. SESI 内页（学生查询 / 老师评分） ==================== -->
+    <section id="page-sesi" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="sesi-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800"></span>
+          <button type="button" onclick="switchSesiMode('student')" id="mode-btn-student" class="px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 text-white"></button>
+          <button type="button" onclick="switchSesiMode('teacher')" id="mode-btn-teacher" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700"></button>
+        </div>
+        <button type="button" onclick="backToEntry()" id="btn-back-entry" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800"></button>
+      </div>
+
+      <!-- ---- 学生查询 ---- -->
+      <div id="sesi-student-view" class="space-y-6">
+        <div id="student-ic-box" class="bg-white rounded-2xl shadow-sm border p-6 max-w-lg mx-auto space-y-4">
+          <h2 id="st-title" class="text-xl font-bold text-center"></h2>
+          <p id="st-desc" class="text-sm text-slate-500 text-center"></p>
+          <div>
+            <label id="st-ic-label" class="block text-xs font-semibold text-slate-600 mb-1"></label>
+            <input id="input-ic" type="text" onkeydown="if(event.key==='Enter') checkStudentName()" class="w-full border rounded-xl px-4 py-2.5 text-center font-mono" />
+          </div>
+          <button type="button" onclick="checkStudentName()" id="st-btn-check" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl"></button>
+        </div>
+
+        <div id="student-confirm-box" class="hidden bg-white rounded-2xl shadow-sm border p-6 max-w-lg mx-auto text-center space-y-4">
+          <p id="st-confirm-text" class="text-sm text-slate-600"></p>
+          <p id="confirm-student-name" class="text-2xl font-bold text-indigo-700"></p>
+          <div class="flex gap-3">
+            <button type="button" onclick="cancelStudentConfirm()" id="st-btn-no" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2.5 rounded-xl"></button>
+            <button type="button" onclick="enterStudentProfile()" id="st-btn-yes" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl"></button>
+          </div>
+        </div>
+
+        <div id="student-profile-box" class="hidden bg-white rounded-2xl shadow-sm border overflow-hidden">
+          <div class="bg-indigo-700 text-white p-6 flex items-center gap-4">
+            <img id="st-photo" src="" alt="Profile" onclick="openPhotoLightbox(this.src, document.getElementById('st-profile-name').textContent)" class="w-20 h-20 rounded-full object-cover border-4 border-white/30 bg-white cursor-pointer hover:opacity-90 transition" />
+            <div>
+              <h2 id="st-profile-name" class="text-2xl font-bold"></h2>
+              <p id="st-profile-meta" class="text-sm text-indigo-100 mt-1"></p>
+              <p id="st-photo-tip" class="text-[11px] text-indigo-200 mt-0.5"></p>
+            </div>
+          </div>
+
+          <div class="p-6 space-y-5">
+            <div id="st-incomplete-box" class="hidden p-4 rounded-xl text-sm font-bold border bg-slate-100 text-slate-700 border-slate-300"></div>
+            <div id="st-alert-box" class="hidden p-4 rounded-xl text-sm font-bold border"></div>
+
+            <div class="grid grid-cols-3 gap-3">
+              <div class="bg-red-50 border border-red-200 rounded-2xl p-4 text-center">
+                <div id="st-total-gagal-label" class="text-xs font-bold text-red-700"></div>
+                <div id="st-total-gagal-val" class="text-2xl font-extrabold text-red-800 mt-1">0</div>
+              </div>
+              <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center">
+                <div id="st-total-hampir-label" class="text-xs font-bold text-amber-700"></div>
+                <div id="st-total-hampir-val" class="text-2xl font-extrabold text-amber-800 mt-1">0</div>
+              </div>
+              <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center">
+                <div id="st-total-lulus-label" class="text-xs font-bold text-emerald-700"></div>
+                <div id="st-total-lulus-val" class="text-2xl font-extrabold text-emerald-800 mt-1">0</div>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 border rounded-2xl p-6 text-center space-y-2">
+              <p id="st-current-label" class="text-xs font-semibold uppercase text-slate-500"></p>
+              <p id="st-current-pusingan" class="text-xs text-slate-500"></p>
+              <div id="st-current-badge" class="inline-block px-6 py-2.5 rounded-full text-lg font-extrabold"></div>
+            </div>
+
+            <div class="space-y-3">
+              <h3 id="st-history-title" class="font-bold text-slate-800"></h3>
+              <div id="st-history-list" class="space-y-2"></div>
+            </div>
+
+            <button type="button" onclick="resetStudentSearch()" id="st-btn-back" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2.5 rounded-xl"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---- 老师评分 ---- -->
+      <div id="sesi-teacher-view" class="hidden space-y-6">
+        <div id="teacher-pwd-box" class="bg-white rounded-2xl shadow-sm border p-6 max-w-md mx-auto space-y-4">
+          <h2 id="tc-pwd-title" class="text-xl font-bold text-center"></h2>
+          <input id="input-teacher-pwd" type="password" onkeydown="if(event.key==='Enter') loginTeacher()" class="w-full border rounded-xl px-4 py-2.5 text-center" />
+          <button type="button" onclick="loginTeacher()" id="tc-btn-login" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2.5 rounded-xl"></button>
+        </div>
+
+        <div id="teacher-list-box" class="hidden space-y-4">
+          <div class="flex justify-between items-center bg-white p-4 rounded-2xl border">
+            <h2 id="tc-select-title" class="font-bold text-lg"></h2>
+            <button type="button" onclick="logoutTeacher()" id="tc-btn-logout" class="text-xs bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg font-semibold"></button>
+          </div>
+          <div id="teacher-cards" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+        </div>
+
+        <div id="teacher-work-box" class="hidden space-y-4">
+          <div class="flex justify-between items-center bg-white p-4 rounded-2xl border">
+            <div>
+              <h2 id="tc-active-name" class="font-bold text-lg"></h2>
+              <p id="tc-active-classes" class="text-xs text-slate-500"></p>
+            </div>
+            <button type="button" onclick="backToTeacherList()" id="tc-btn-switch" class="text-xs bg-slate-200 hover:bg-slate-300 px-3 py-2 rounded-lg font-semibold"></button>
+          </div>
+
+          <div id="teacher-done-box" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-10 text-center space-y-2">
+            <p id="tc-done-text" class="text-2xl font-extrabold text-emerald-700"></p>
+            <p id="tc-done-sub" class="text-sm text-emerald-800"></p>
+          </div>
+
+          <div id="teacher-students-form" class="space-y-3"></div>
+
+          <button type="button" onclick="triggerSaveTeacherEvaluation()" id="tc-btn-save" class="hidden w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 管理员总控页面 ==================== -->
+    <section id="page-admin" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border p-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="ad-main-title" class="text-lg font-extrabold text-slate-800"></h2>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="resumeSystemNow()" id="ad-btn-resume-now" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white"></button>
+          <button type="button" onclick="commitAllAdminChanges(true)" id="ad-btn-commit-top" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white"></button>
+          <button type="button" onclick="backToEntry()" id="ad-btn-exit" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800"></button>
+        </div>
+      </div>
+
+      <!-- 评估日期 -->
+      <div class="bg-white rounded-2xl shadow-sm border p-6 space-y-3">
+        <h3 id="ad-date-title" class="font-bold text-lg"></h3>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input id="input-period-date" type="text" class="flex-1 border rounded-xl px-4 py-2" />
+          <button type="button" onclick="updatePeriodDate()" id="ad-btn-save-date" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2 rounded-xl"></button>
+        </div>
+      </div>
+
+      <!-- 老师管理 -->
+      <div class="bg-white rounded-2xl shadow-sm border p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="ad-teachers-title" class="font-bold text-lg"></h3>
+          <button type="button" onclick="resetTeachersScoring()" id="ad-btn-reset-teachers" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 py-2 rounded-xl text-xs"></button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <select id="new-teacher-sesi" class="border rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="PAGI">SESI PAGI</option>
+            <option value="PETANG">SESI PETANG</option>
+          </select>
+          <input id="new-teacher-name" type="text" placeholder="Nama Guru / 老师名字" class="border rounded-xl px-3 py-2 text-sm" />
+          <input id="new-teacher-classes" type="text" placeholder="Kelas (cth: 4 STEM 1, 4 SAS 1)" class="border rounded-xl px-3 py-2 text-sm" />
+          <button type="button" onclick="addTeacher()" id="ad-btn-add-teacher" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl py-2 text-sm"></button>
+        </div>
+        <div id="admin-teacher-list" class="space-y-2"></div>
+      </div>
+
+      <!-- PRS 学员管理 -->
+      <div class="bg-white rounded-2xl shadow-sm border p-6 space-y-4">
+        <h3 id="ad-students-title" class="font-bold text-lg"></h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-2">
+          <select id="new-student-sesi" class="border rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="PAGI">SESI PAGI</option>
+            <option value="PETANG">SESI PETANG</option>
+          </select>
+          <input id="new-student-name" type="text" placeholder="Nama / 姓名" class="border rounded-xl px-3 py-2 text-sm" />
+          <input id="new-student-ic" type="text" placeholder="No. IC" class="border rounded-xl px-3 py-2 text-sm" />
+          <input id="new-student-class" type="text" placeholder="Kelas / 班级" class="border rounded-xl px-3 py-2 text-sm" />
+          <input id="new-student-photo-file" type="file" accept="image/*" onchange="handleNewStudentFile(event)" class="border rounded-xl px-2 py-1.5 text-xs bg-slate-50" />
+          <button type="button" onclick="addStudent()" id="ad-btn-add-student" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl py-2 text-sm"></button>
+        </div>
+        <input id="new-student-photo-url" type="text" placeholder="Photo URL (可选 / Pilihan)" class="w-full border rounded-xl px-3 py-2 text-sm" />
+        <div id="admin-student-list" class="space-y-3"></div>
+      </div>
+
+      <!-- 已删除资料库（输入密码 REKODRAHSIA 解锁查看与恢复） -->
+      <div class="bg-white rounded-2xl shadow-sm border p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="ad-trash-title" class="font-bold text-lg text-slate-800"></h3>
+          <span id="ad-trash-count" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600"></span>
+        </div>
+
+        <div id="trash-unlock-box" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <input id="trash-pwd-input" type="password" onkeydown="if(event.key==='Enter') unlockTrashVault()" class="flex-1 border rounded-xl px-4 py-2 text-sm" />
+          <button type="button" onclick="unlockTrashVault()" id="ad-btn-unlock-trash" class="bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-5 py-2 rounded-xl text-sm whitespace-nowrap"></button>
+        </div>
+
+        <div id="trash-vault-content" class="hidden space-y-3"></div>
+      </div>
+
+      <!-- 统一存档同步 + 两种系统管控按钮 -->
+      <div class="bg-white rounded-2xl shadow-sm border p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <button type="button" onclick="commitAllAdminChanges(true)" id="ad-btn-commit-bottom" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm"></button>
+        </div>
+
+        <div class="pt-4 border-t border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-2xl border border-red-200 bg-red-50/70 space-y-3">
+            <div class="font-bold text-sm text-red-800" id="ad-close-sys-title"></div>
+            <p class="text-xs text-red-700 leading-relaxed" id="ad-close-sys-desc"></p>
+            <button type="button" onclick="openCloseSystemConfirm()" id="ad-btn-close-sys" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-sm"></button>
+          </div>
+
+          <div class="p-4 rounded-2xl border border-amber-200 bg-amber-50/70 space-y-3">
+            <div class="font-bold text-sm text-amber-900" id="ad-pause-sys-title"></div>
+            <p class="text-xs text-amber-800 leading-relaxed" id="ad-pause-sys-desc"></p>
+            <div class="flex items-center gap-2">
+              <label id="ad-pause-time-label" class="text-xs font-bold text-amber-900 shrink-0"></label>
+              <input id="pause-until-time" type="time" class="border rounded-xl px-3 py-2 text-sm bg-white flex-1" />
+            </div>
+            <button type="button" onclick="openPauseSystemConfirm()" id="ad-btn-pause-sys" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl text-sm"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 网站目的（Tujuan）弹窗 -->
+  <div id="tujuan-modal" onclick="closeTujuanModal()" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+      <h3 id="tujuan-title" class="text-lg font-extrabold text-indigo-800"></h3>
+      <p id="tujuan-body" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
+      <button type="button" onclick="closeTujuanModal()" id="tujuan-close-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm"></button>
+    </div>
+  </div>
+
+  <!-- 按 Simpan Penilaian 后弹出的 TIDAK BAIK 显示询问框 -->
+  <div id="share-gagal-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <h3 id="modal-share-title" class="text-lg font-extrabold text-slate-800"></h3>
+      <p id="modal-share-desc" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex flex-col sm:flex-row gap-3 pt-1">
+        <button type="button" onclick="finalizeTeacherSave(false)" id="modal-share-no" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2.5 rounded-xl text-sm"></button>
+        <button type="button" onclick="finalizeTeacherSave(true)" id="modal-share-yes" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 老师密码通过后的提示弹窗 -->
+  <div id="teacher-notice-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+      <h3 id="tc-notice-title" class="text-lg font-extrabold text-indigo-800"></h3>
+      <ul id="tc-notice-list" class="list-disc pl-5 space-y-2 text-sm text-slate-700 leading-relaxed"></ul>
+      <p id="tc-notice-thanks" class="text-sm font-bold text-emerald-700 pt-1"></p>
+      <button type="button" onclick="acknowledgeTeacherNotice()" id="tc-notice-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm"></button>
+    </div>
+  </div>
+
+  <!-- 头像放大查看弹窗 -->
+  <div id="photo-lightbox" onclick="closePhotoLightbox()" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-sm w-full p-4 text-center space-y-3 shadow-2xl">
+      <img id="lightbox-img" src="" alt="Preview" class="w-full max-h-[70vh] object-contain rounded-xl bg-slate-100 mx-auto" />
+      <p id="lightbox-caption" class="font-bold text-slate-800 text-sm"></p>
+      <button type="button" onclick="closePhotoLightbox()" id="lightbox-close-btn" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 rounded-xl text-xs"></button>
+    </div>
+  </div>
+
+  <!-- 确认关闭全部系统弹窗 -->
+  <div id="close-sys-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-4 shadow-xl">
+      <h3 id="close-confirm-title" class="text-lg font-bold text-red-700"></h3>
+      <p id="close-confirm-desc" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex gap-3">
+        <button type="button" onclick="closeCloseSystemConfirm()" id="close-btn-cancel" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2 rounded-xl text-sm"></button>
+        <button type="button" onclick="confirmCloseAllSystem()" id="close-btn-ok" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-xl text-sm"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认暂时停用弹窗 -->
+  <div id="pause-sys-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-4 shadow-xl">
+      <h3 id="pause-confirm-title" class="text-lg font-bold text-amber-800"></h3>
+      <p id="pause-confirm-desc" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex gap-3">
+        <button type="button" onclick="closePauseSystemConfirm()" id="pause-btn-cancel" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2 rounded-xl text-sm"></button>
+        <button type="button" onclick="confirmPauseSystem()" id="pause-btn-ok" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2 rounded-xl text-sm"></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "prs_eval_demo_v12";
+    const FALLBACK_AVATAR =
+      "data:image/svg+xml;utf8," +
+      encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" rx="60" fill="#e2e8f0"/><circle cx="60" cy="45" r="22" fill="#94a3b8"/><path d="M22 104c4-20 20-32 38-32s34 12 38 32" fill="#94a3b8"/></svg>`
+      );
+
+    // systemStatus: "ACTIVE" | "CLOSED" | "PAUSED"
+    const emptyState = () => ({
+      periodDate: "08 Disember 2026",
+      systemStatus: "ACTIVE",
+      pausedUntil: "",
+      teachers: [],
+      students: [],
+      scores: {},
+      deletedArchive: []
+    });
+
+    const i18n = {
+      bm: {
+        title: "Sistem Penilaian & Semakan PRS",
+        tujuanBtn: "Tujuan",
+        tujuanTitle: "Tujuan Sistem Penilaian & Semakan PRS",
+        tujuanBody:
+          "Laman web ini dibina untuk membantu pihak pengurusan PRS dan guru menilai disiplin ahli Pembimbing Rakan Sebaya (PRS) di dalam kelas secara teratur, telus dan sistematik.\n\nMelalui sistem ini, guru mata pelajaran dapat menilai disiplin murid di kelas masing-masing, manakala murid dapat menyemak status pusingan, jumlah rekod serta peringatan bimbingan secara kendiri mengikut sesi pagi atau petang.",
+        tujuanClose: "Tutup",
+        lockClosedBadge: "MOD KECEMASAN • SISTEM DITUTUP",
+        lockClosedHeading: "Sistem Telah Ditutup & Data Dipadamkan",
+        lockClosedMsg:
+          "Sistem ini dikesan telah dilihat oleh pihak yang bukan ahli PRS. Demi menjaga kerahsiaan dan keselamatan data semua ahli, semua data aktif telah dipadamkan serta-merta.\n\nJika anda pentadbir, sila masukkan kata laluan di bawah untuk akses pemulihan.",
+        lockPausedBadge: "MOD PENYELENGGARAAN • DIGANTUNG SEMENTARA",
+        lockPausedHeading: "Sistem Sedang Digantung Sementara",
+        lockPausedMsg: (timeStr) =>
+          `Sistem ini sedang digantung sementara dan dijangka akan dibuka semula pada sekitar jam ${timeStr} (pentadbir boleh buka semula pada bila-bila masa).\n\nSila masukkan kata laluan pentadbir di bawah untuk masuk ke tetapan.`,
+        lockAdminLabel: "Kata Laluan Pentadbir",
+        lockAdminPlaceholder: "Masukkan kata laluan admin",
+        lockAdminBtn: "Masuk Admin",
+        periodPrefix: "Tarikh Penilaian: ",
+        pusinganPrefix: "Pusingan / Tarikh: ",
+        enTitle: "Pilih Sesi Anda",
+        enSub: "Sila pilih Sesi Pagi atau Sesi Petang untuk meneruskan.",
+        enPagiTitle: "SESI PAGI",
+        enPagiDesc: "Guru & Ahli PRS Sesi Pagi",
+        enPetangTitle: "SESI PETANG",
+        enPetangDesc: "Guru & Ahli PRS Sesi Petang",
+        enAdminBtn: "Tetapan Admin",
+        enAdminHint: "Masukkan kata laluan pentadbir untuk membuka halaman tetapan.",
+        modeStudent: "Semakan PRS",
+        modeTeacher: "Portal Guru",
+        btnBackEntry: "Tukar Sesi",
+        stTitle: "Semakan Status PRS",
+        stDesc: "Masukkan No. Kad Pengenalan anda untuk mengesahkan nama.",
+        stIcLabel: "No. Kad Pengenalan (IC)",
+        stBtnCheck: "Seterusnya",
+        stConfirmText: "Adakah ini nama anda?",
+        stBtnNo: "Bukan Saya",
+        stBtnYes: "Ya, Ini Saya",
+        stPhotoTip: "Klik foto untuk besarkan",
+        stIncomplete: (n) => `Penilaian belum lengkap. Masih terdapat ${n} kelas guru mata pelajaran yang belum menilai pada pusingan ini.`,
+        stCurrentLabel: "Status Pusingan Ini",
+        stHistoryTitle: "Rekod Pusingan (Yang Dibenarkan Dipaparkan)",
+        stBtnBack: "Kembali",
+        stTotalGagal: "JUMLAH GAGAL",
+        stTotalHampir: "JUMLAH HAMPIR GAGAL",
+        stTotalLulus: "JUMLAH LULUS",
+        lulusText: "LULUS",
+        hampirGagalText: "HAMPIR GAGAL",
+        gagalText: "GAGAL",
+        amaranBadge: "AMARAN",
+        warnOnceOrTwoHampir: "多两次 HAMPIR GAGAL 或一次 GAGAL 就请自动找 PN HO。（Lagi dua kali HAMPIR GAGAL atau satu kali GAGAL, sila jumpa PN HO secara sukarela.）",
+        warnFiveDays: "请在五天内自动去找 PN HO。（Sila jumpa PN HO secara sukarela dalam tempoh 5 hari.）",
+        encourageLulus: "Tahniah! Teruskan disiplin serta prestasi cemerlang sebagai teladan PRS.",
+        tcPwdTitle: "Kata Laluan Guru",
+        tcBtnLogin: "Masuk",
+        tcNoticeTitle: "Panduan Ringkas Sebelum Menilai Disiplin di Kelas",
+        tcNoticeItems: [
+          "Penilaian ini bertujuan menilai disiplin ahli PRS di dalam kelas.",
+          "Klik foto profil murid untuk melihatnya dalam saiz besar.",
+          "Jika memilih TIDAK BAIK, guru digalakkan menulis sebab ringkas di ruang sebelah (pilihan, hanya pentadbir boleh lihat).",
+          "Catatan penilaian guru hanya dipaparkan kepada pentadbir dan tidak kelihatan kepada murid."
+        ],
+        tcNoticeThanks: "Terima kasih atas kesabaran dan kerjasama cikgu!",
+        tcNoticeBtn: "Faham & Teruskan",
+        tcSelectTitle: "Pilih Nama Guru",
+        tcBtnLogout: "Keluar",
+        tcBtnSwitch: "Tukar Guru",
+        tcDoneText: "Sudah Selesai, Terima Kasih",
+        tcDoneSub: "Halaman ini kekal sehingga pentadbir menekan Reset.",
+        tcReasonPlaceholder: "Sebab TIDAK BAIK (pilihan, hanya admin lihat)",
+        tcBtnSave: "Simpan Penilaian",
+        tcUnfilledAlert: "Masih ada murid yang belum dinilai. Sila lengkapkan semua sebelum Simpan Penilaian.",
+        modalShareTitle: "Paparan Rekod TIDAK BAIK kepada Murid",
+        modalShareDesc: "Anda ada memilih TIDAK BAIK. Adakah anda ingin memaparkan rekod TIDAK BAIK ini kepada murid selepas menyimpan penilaian?",
+        modalShareNo: "Tidak (Sembunyi dari Murid)",
+        modalShareYes: "Ya (Paparkan kepada Murid)",
+        adMainTitle: "Halaman Tetapan Pentadbir",
+        adBtnResumeNow: "Aktifkan Semula Sistem",
+        adResumeDone: "Sistem telah diaktifkan semula dan boleh digunakan seperti biasa.",
+        adBtnExit: "Kembali ke Muka Depan",
+        adDateTitle: "Tetapkan Tarikh Penilaian",
+        adBtnSaveDate: "Simpan Tarikh",
+        adTeachersTitle: "Urus Guru & Kelas Ditetapkan",
+        adBtnResetTeachers: "Reset Guru Menilai Semula",
+        adResetTeachersDone: "Semua guru telah direset dan boleh menilai semula BAIK / TIDAK BAIK.",
+        adBtnAddTeacher: "Tambah Guru",
+        adStudentsTitle: "Urus Ahli PRS, Jumlah Kumulatif & Foto Profil",
+        adBtnAddStudent: "Tambah Ahli PRS",
+        adBtnCommit: "Simpan & Kemas Kini Semua",
+        adCommitDone: "Semua perubahan telah disimpan dan dikemas kini.",
+        adTrashTitle: "Arkib Data Terpadam (Rahsia)",
+        adTrashPwdPlaceholder: "Masukkan kata laluan arkib (REKODRAHSIA)",
+        adBtnUnlockTrash: "Buka Arkib",
+        adTrashWrongPwd: "Kata laluan arkib salah.",
+        adRestoreBtn: "Pulihkan Data Ini",
+        adCloseSysTitle: "1. Tutup Keseluruhan Sistem (Tahap Tertinggi)",
+        adCloseSysDesc: "Memadamkan semua data aktif & mengalihkan semua pengguna ke halaman amaran kebocoran data.",
+        adBtnCloseSys: "Tutup Keseluruhan Sistem",
+        adPauseSysTitle: "2. Gantung Sementara Sistem",
+        adPauseSysDesc: "Pilih anggaran masa dibuka semula (xx:xx); pentadbir boleh buka semula pada bila-bila masa.",
+        adPauseTimeLabel: "Anggaran buka jam:",
+        adPauseNeedTime: "Sila pilih anggaran masa (xx:xx) terlebih dahulu.",
+        adBtnPauseSys: "Gantung Sementara",
+        closeConfirmTitle: "确定关闭全部系统并删除资料？",
+        closeConfirmDesc: "确认后，所有正在使用系统的人都会跳到警示页，且当前资料会被移入已删除 arkib。确定吗？",
+        closeBtnCancel: "Batal",
+        closeBtnOk: "确定关闭并删除",
+        pauseConfirmTitle: "确定暂时停用系统？",
+        pauseConfirmDesc: (tStr) => `确认后，所有正在使用系统的人都会跳到暂停页，显示大约到 ${tStr} 恢复（管理员可随时开启）。确定吗？`,
+        pauseBtnCancel: "Batal",
+        pauseBtnOk: "确定暂停",
+        lightboxClose: "Tutup"
+      },
+      zh: {
+        title: "PRS 评估与成绩查询系统",
+        tujuanBtn: "Tujuan（目的）",
+        tujuanTitle: "为什么设立这个 PRS 评估与查询网站（Tujuan）",
+        tujuanBody:
+          "设立这个网站是为了让 PRS 辅导团队与各班任课老师能够更有条理、清楚且公平地评估 PRS 学员在课堂上的纪律表现（Disiplin di Kelas）。\n\n老师可以按各自负责的班级填写纪律评价与原因供管理员参考，学生也能按所属的 Sesi Pagi 或 Sesi Petang 查询自己的评估进度、历次记录与辅导提醒。",
+        tujuanClose: "关闭",
+        lockClosedBadge: "最高级别保护 • 系统已关闭",
+        lockClosedHeading: "此系统已被非 PRS 人员查看，资料已全部删除",
+        lockClosedMsg:
+          "系统检测到疑似被非 PRS 人员查看。为避免全体成员隐私与资料泄露，所有系统资料已立即清除。\n\n若您是管理员，请在下方输入密码进入管理与恢复页面。",
+        lockPausedBadge: "暂时停用中 • SISTEM DIGANTUNG",
+        lockPausedHeading: "系统目前暂时停用",
+        lockPausedMsg: (timeStr) =>
+          `本系统目前暂时停用，预计在 ${timeStr} 左右恢复正常（管理员可随时在后台开启）。\n\n管理员如需进入处理，请在下方输入管理员密码。`,
+        lockAdminLabel: "管理员密码入口",
+        lockAdminPlaceholder: "输入管理员密码（PRSMESTIHEBAT）",
+        lockAdminBtn: "管理员进入",
+        periodPrefix: "评估日期：",
+        pusinganPrefix: "当前 Pusingan 日期：",
+        enTitle: "请选择您的时段（Sesi）",
+        enSub: "学生和老师请先选择 Sesi Pagi 或 Sesi Petang。",
+        enPagiTitle: "SESI PAGI（上午班）",
+        enPagiDesc: "上午班老师与 PRS 学员",
+        enPetangTitle: "SESI PETANG（下午班）",
+        enPetangDesc: "下午班老师与 PRS 学员",
+        enAdminBtn: "管理员设置",
+        enAdminHint: "输入管理员密码即可直接进入设置页面。",
+        modeStudent: "学生查询",
+        modeTeacher: "老师评分",
+        btnBackEntry: "返回选 Sesi",
+        stTitle: "PRS 状态查询",
+        stDesc: "请输入身份证号码（IC）核对姓名。",
+        stIcLabel: "身份证号码 (IC)",
+        stBtnCheck: "下一步",
+        stConfirmText: "请问这是您的名字吗？",
+        stBtnNo: "不是本人",
+        stBtnYes: "是本人，查看结果",
+        stPhotoTip: "点击头像可放大查看",
+        stIncomplete: (n) => `本轮评估尚未完整，目前还有 ${n} 个授课班级的老师尚未完成评分。`,
+        stCurrentLabel: "本轮纪律与评估状态",
+        stHistoryTitle: "已开放查看的 Pusingan 记录",
+        stBtnBack: "返回查询",
+        stTotalGagal: "累计 GAGAL 总数",
+        stTotalHampir: "累计 HAMPIR GAGAL 总数",
+        stTotalLulus: "累计 LULUS 总数",
+        lulusText: "LULUS",
+        hampirGagalText: "HAMPIR GAGAL",
+        gagalText: "GAGAL",
+        amaranBadge: "AMARAN 警告",
+        warnOnceOrTwoHampir: "多两次 HAMPIR GAGAL 或一次 GAGAL 就请自动找 PN HO。",
+        warnFiveDays: "请在五天内自动去找 PN HO。",
+        encourageLulus: "表现非常棒！请继续保持良好的纪律与榜样，为 PRS 团队发光发热！",
+        tcPwdTitle: "老师页面密码",
+        tcBtnLogin: "进入",
+        tcNoticeTitle: "老师评分前温馨提示",
+        tcNoticeItems: [
+          "此系统主要用于评估 PRS 学生在课堂上的纪律表现（Disiplin di Kelas）。",
+          "每位学生的头像都可以点击放大查看，方便老师核对学生。",
+          "若学生出现 TIDAK BAIK，鼓励老师在旁边的输入框写下原因（选填，仅管理员可查看）。",
+          "老师填写的评分与原因只有管理员看得到，学生本人不会看到老师明细。"
+        ],
+        tcNoticeThanks: "谢谢老师的耐心答复与协助！",
+        tcNoticeBtn: "我知道了，开始评分",
+        tcSelectTitle: "请选择您的名字",
+        tcBtnLogout: "退出",
+        tcBtnSwitch: "切换老师",
+        tcDoneText: "已完成，谢谢",
+        tcDoneSub: "此页面将一直保留，直到管理员按 Reset。",
+        tcReasonPlaceholder: "TIDAK BAIK 原因（选填，仅管理员可见）",
+        tcBtnSave: "Simpan Penilaian（保存评分）",
+        tcUnfilledAlert: "还有学生尚未填写 BAIK 或 TIDAK BAIK，请全部填完后再按 Simpan Penilaian。",
+        modalShareTitle: "是否向学生显示 TIDAK BAIK 记录？",
+        modalShareDesc: "您已选择了 TIDAK BAIK。保存评分后，是否要让相关学生看到这次的 TIDAK BAIK 记录？",
+        modalShareNo: "不显示给学生",
+        modalShareYes: "显示给学生",
+        adMainTitle: "管理员设置总控页",
+        adBtnResumeNow: "开启系统恢复正常",
+        adResumeDone: "系统已开启恢复正常！",
+        adBtnExit: "返回首页",
+        adDateTitle: "设置评估日期",
+        adBtnSaveDate: "保存日期",
+        adTeachersTitle: "管理老师、Sesi 与负责班级",
+        adBtnResetTeachers: "Reset 老师重新评分",
+        adResetTeachersDone: "已重置全体老师的评分状态，现在所有老师都可以重新给 BAIK 或 TIDAK BAIK。",
+        adBtnAddTeacher: "添加老师",
+        adStudentsTitle: "管理 PRS 学员、累计总数、备注与头像",
+        adBtnAddStudent: "添加 PRS 学员",
+        adBtnCommit: "保存并同步全部更改（存档）",
+        adCommitDone: "已保存并同步所有更改，最新 Sesi 与资料已生效。",
+        adTrashTitle: "已删除资料库（需密码 REKODRAHSIA）",
+        adTrashPwdPlaceholder: "输入密码 REKODRAHSIA 查看已删除资料",
+        adBtnUnlockTrash: "验证并查看",
+        adTrashWrongPwd: "密码错误，请输入 REKODRAHSIA。",
+        adRestoreBtn: "恢复此份资料",
+        adCloseSysTitle: "1. 关闭全部系统（最高级别）",
+        adCloseSysDesc: "清空当前全部资料并存入已删除记录；所有正在使用系统的人都会立刻跳到警示页。",
+        adBtnCloseSys: "关闭全部系统",
+        adPauseSysTitle: "2. 暂时停用系统",
+        adPauseSysDesc: "先选大概几点（xx:xx）恢复；所有正在使用系统的人都会跳到暂停页，管理员可随时开启。",
+        adPauseTimeLabel: "大概几点恢复：",
+        adPauseNeedTime: "请先选择大概几点（xx:xx）再按暂时停用。",
+        adBtnPauseSys: "暂时停用",
+        closeConfirmTitle: "确定关闭全部系统并删除资料？",
+        closeConfirmDesc: "确定后，所有正在使用系统的人都会跳到警示页，当前资料会归档到已删除记录并清空。确定吗？",
+        closeBtnCancel: "取消",
+        closeBtnOk: "确定关闭并删除",
+        pauseConfirmTitle: "确定暂时停用系统？",
+        pauseConfirmDesc: (tStr) => `确定后，所有正在使用系统的人都会跳到暂停页，显示大约到 ${tStr} 才恢复（管理员可随时开启）。确定吗？`,
+        pauseBtnCancel: "取消",
+        pauseBtnOk: "确定暂时停用",
+        lightboxClose: "关闭"
+      }
+    };
+
+    let state = loadState();
+    let lang = "bm";
+    let activeSesi = null;
+    let pendingStudent = null;
+    let currentTeacherId = null;
+    let pendingNewPhotoDataUrl = "";
+    let openDateLogs = {};
+    let trashUnlocked = false;
+    let adminBypassLock = false;
+
+    function isSystemLockedStatus(status) {
+      return status === "CLOSED" || status === "PAUSED";
+    }
+
+    function normalizeScoreEntry(raw) {
+      if (!raw) return { vote: "", reason: "", showGagalToStudent: true };
+      if (typeof raw === "string") {
+        const mapped = raw === "LULUS" ? "BAIK" : raw === "GAGAL" ? "TIDAK BAIK" : raw;
+        return { vote: mapped, reason: "", showGagalToStudent: true };
+      }
+      return {
+        vote: raw.vote || "",
+        reason: raw.reason || "",
+        showGagalToStudent: raw.showGagalToStudent !== false
+      };
+    }
+
+    function normalizeTotals(rawTotals) {
+      let gagal = Math.max(0, Number(rawTotals?.gagal) || 0);
+      let hampir = Math.max(0, Number(rawTotals?.hampirGagal) || 0);
+      const lulus = Math.max(0, Number(rawTotals?.lulus) || 0);
+
+      if (hampir >= 2) {
+        gagal += Math.floor(hampir / 2);
+        hampir = hampir % 2;
+      }
+      return { gagal, hampirGagal: hampir, lulus };
+    }
+
+    function migrateState(rawObj) {
+      const base = emptyState();
+      const s = { ...base, ...(rawObj || {}) };
+      s.systemStatus = ["ACTIVE", "CLOSED", "PAUSED"].includes(s.systemStatus) ? s.systemStatus : "ACTIVE";
+      s.pausedUntil = s.pausedUntil || "";
+      s.deletedArchive = Array.isArray(s.deletedArchive) ? s.deletedArchive : [];
+      s.scores = s.scores || {};
+      Object.keys(s.scores).forEach((tId) => {
+        const map = s.scores[tId] || {};
+        Object.keys(map).forEach((ic) => {
+          map[ic] = normalizeScoreEntry(map[ic]);
+        });
+      });
+
+      s.teachers = (s.teachers || []).map((tc) => ({
+        id: tc.id,
+        sesi: tc.sesi || "PAGI",
+        name: tc.name || "",
+        classes: Array.isArray(tc.classes) ? tc.classes : [],
+        submitted: Boolean(tc.submitted),
+        showGagalToStudent: tc.showGagalToStudent !== false
+      }));
+
+      s.students = (s.students || []).map((st) => {
+        const pusinganRecords = Array.isArray(st.pusinganRecords)
+          ? st.pusinganRecords
+          : Array.isArray(st.history)
+          ? [...st.history]
+          : [];
+        const archiveHistory = Array.isArray(st.archiveHistory)
+          ? st.archiveHistory
+          : [...pusinganRecords];
+
+        const rawTotals = st.totals || {
+          gagal: archiveHistory.filter((x) => x.status === "GAGAL").length,
+          hampirGagal: archiveHistory.filter((x) => x.status === "HAMPIR GAGAL").length,
+          lulus: archiveHistory.filter((x) => x.status === "LULUS").length
+        };
+
+        const dateTeacherLogs = st.dateTeacherLogs && typeof st.dateTeacherLogs === "object" ? st.dateTeacherLogs : {};
+
+        return {
+          sesi: st.sesi || "PAGI",
+          name: st.name || "",
+          ic: st.ic || "",
+          class: st.class || "",
+          photo: st.photo || FALLBACK_AVATAR,
+          pusinganRecords,
+          archiveHistory,
+          dateTeacherLogs,
+          countedDates: Array.isArray(st.countedDates) ? st.countedDates : [],
+          totals: normalizeTotals(rawTotals)
+        };
+      });
+
+      return s;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? migrateState(JSON.parse(raw)) : emptyState();
+      } catch {
+        return emptyState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderPeriodBanner();
+      syncSystemLockView(false);
+    }
+
+    function t(key) {
+      return i18n[lang][key];
+    }
+
+    function setLang(newLang) {
+      lang = newLang;
+      document.getElementById("btn-bm").className =
+        lang === "bm"
+          ? "px-3 py-1 rounded-lg text-xs font-bold bg-white text-indigo-900"
+          : "px-3 py-1 rounded-lg text-xs font-bold text-indigo-100 hover:bg-indigo-900";
+      document.getElementById("btn-zh").className =
+        lang === "zh"
+          ? "px-3 py-1 rounded-lg text-xs font-bold bg-white text-indigo-900"
+          : "px-3 py-1 rounded-lg text-xs font-bold text-indigo-100 hover:bg-indigo-900";
+      applyTranslations();
+    }
+
+    function renderPeriodBanner() {
+      document.getElementById("txt-period-banner").textContent = t("periodPrefix") + state.periodDate;
+    }
+
+    function syncSystemLockView(reloadFromStorage = true) {
+      if (reloadFromStorage) {
+        state = loadState();
+      }
+      if (!isSystemLockedStatus(state.systemStatus)) {
+        adminBypassLock = false;
+      }
+
+      const lockSec = document.getElementById("page-lock");
+      if (isSystemLockedStatus(state.systemStatus) && !adminBypassLock) {
+        ["page-entry", "page-sesi", "page-admin"].forEach((id) => {
+          document.getElementById(id).classList.add("hidden");
+        });
+        lockSec.classList.remove("hidden");
+        renderLockScreen();
+        return true;
+      } else {
+        lockSec.classList.add("hidden");
+        const anyVisible = ["page-entry", "page-sesi", "page-admin"].some(
+          (id) => !document.getElementById(id).classList.contains("hidden")
+        );
+        if (!anyVisible) {
+          showSection("page-entry");
+        }
+        return false;
+      }
+    }
+
+    function renderLockScreen() {
+      const card = document.getElementById("lock-card");
+      const badge = document.getElementById("lock-badge");
+      const heading = document.getElementById("lock-heading");
+      const msg = document.getElementById("lock-message");
+
+      if (state.systemStatus === "CLOSED") {
+        card.className = "bg-white rounded-2xl shadow-lg border-2 border-red-300 p-6 sm:p-8 space-y-5 text-center";
+        badge.textContent = t("lockClosedBadge");
+        badge.className = "inline-block px-4 py-1 rounded-full text-xs font-extrabold uppercase bg-red-100 text-red-800";
+        heading.textContent = t("lockClosedHeading");
+        heading.className = "text-2xl font-extrabold text-red-700";
+        msg.textContent = t("lockClosedMsg");
+      } else {
+        card.className = "bg-white rounded-2xl shadow-lg border-2 border-amber-300 p-6 sm:p-8 space-y-5 text-center";
+        badge.textContent = t("lockPausedBadge");
+        badge.className = "inline-block px-4 py-1 rounded-full text-xs font-extrabold uppercase bg-amber-100 text-amber-900";
+        heading.textContent = t("lockPausedHeading");
+        heading.className = "text-2xl font-extrabold text-amber-800";
+        msg.textContent = t("lockPausedMsg")(state.pausedUntil || "--:--");
+      }
+
+      document.getElementById("lock-admin-label").textContent = t("lockAdminLabel");
+      document.getElementById("lock-admin-pwd").placeholder = t("lockAdminPlaceholder");
+      document.getElementById("lock-admin-btn").textContent = t("lockAdminBtn");
+    }
+
+    function unlockFromLockPage() {
+      const pwd = (document.getElementById("lock-admin-pwd").value || "").trim().toUpperCase();
+      if (pwd !== "PRSMESTIHEBAT") {
+        alert(lang === "bm" ? "Kata laluan salah." : "管理员密码错误（应为 PRSMESTIHEBAT）。");
+        return;
+      }
+      document.getElementById("lock-admin-pwd").value = "";
+      adminBypassLock = true;
+      document.getElementById("page-lock").classList.add("hidden");
+      ["page-entry", "page-sesi"].forEach((id) => document.getElementById(id).classList.add("hidden"));
+      document.getElementById("page-admin").classList.remove("hidden");
+      document.getElementById("input-period-date").value = state.periodDate;
+      renderAdminLists();
+    }
+
+    function resumeSystemNow() {
+      state.systemStatus = "ACTIVE";
+      state.pausedUntil = "";
+      adminBypassLock = false;
+      saveState();
+      alert(t("adResumeDone"));
+    }
+
+    function applyTranslations() {
+      document.getElementById("txt-title").textContent = t("title");
+      document.getElementById("btn-tujuan").textContent = t("tujuanBtn");
+      document.getElementById("tujuan-title").textContent = t("tujuanTitle");
+      document.getElementById("tujuan-body").textContent = t("tujuanBody");
+      document.getElementById("tujuan-close-btn").textContent = t("tujuanClose");
+      renderPeriodBanner();
+
+      if (!document.getElementById("page-lock").classList.contains("hidden")) {
+        renderLockScreen();
+      }
+
+      document.getElementById("en-title").textContent = t("enTitle");
+      document.getElementById("en-sub").textContent = t("enSub");
+      document.getElementById("en-pagi-title").textContent = t("enPagiTitle");
+      document.getElementById("en-pagi-desc").textContent = t("enPagiDesc");
+      document.getElementById("en-petang-title").textContent = t("enPetangTitle");
+      document.getElementById("en-petang-desc").textContent = t("enPetangDesc");
+      document.getElementById("en-btn-admin").textContent = t("enAdminBtn");
+      document.getElementById("en-admin-hint").textContent = t("enAdminHint");
+
+      document.getElementById("mode-btn-student").textContent = t("modeStudent");
+      document.getElementById("mode-btn-teacher").textContent = t("modeTeacher");
+      document.getElementById("btn-back-entry").textContent = t("btnBackEntry");
+
+      document.getElementById("st-title").textContent = t("stTitle");
+      document.getElementById("st-desc").textContent = t("stDesc");
+      document.getElementById("st-ic-label").textContent = t("stIcLabel");
+      document.getElementById("st-btn-check").textContent = t("stBtnCheck");
+      document.getElementById("st-confirm-text").textContent = t("stConfirmText");
+      document.getElementById("st-btn-no").textContent = t("stBtnNo");
+      document.getElementById("st-btn-yes").textContent = t("stBtnYes");
+      document.getElementById("st-photo-tip").textContent = t("stPhotoTip");
+      document.getElementById("st-current-label").textContent = t("stCurrentLabel");
+      document.getElementById("st-history-title").textContent = t("stHistoryTitle");
+      document.getElementById("st-btn-back").textContent = t("stBtnBack");
+      document.getElementById("st-total-gagal-label").textContent = t("stTotalGagal");
+      document.getElementById("st-total-hampir-label").textContent = t("stTotalHampir");
+      document.getElementById("st-total-lulus-label").textContent = t("stTotalLulus");
+
+      document.getElementById("tc-pwd-title").textContent = t("tcPwdTitle");
+      document.getElementById("tc-btn-login").textContent = t("tcBtnLogin");
+      document.getElementById("tc-select-title").textContent = t("tcSelectTitle");
+      document.getElementById("tc-btn-logout").textContent = t("tcBtnLogout");
+      document.getElementById("tc-btn-switch").textContent = t("tcBtnSwitch");
+      document.getElementById("tc-done-text").textContent = t("tcDoneText");
+      document.getElementById("tc-done-sub").textContent = t("tcDoneSub");
+      document.getElementById("tc-btn-save").textContent = t("tcBtnSave");
+
+      document.getElementById("modal-share-title").textContent = t("modalShareTitle");
+      document.getElementById("modal-share-desc").textContent = t("modalShareDesc");
+      document.getElementById("modal-share-no").textContent = t("modalShareNo");
+      document.getElementById("modal-share-yes").textContent = t("modalShareYes");
+
+      document.getElementById("ad-main-title").textContent = t("adMainTitle");
+      document.getElementById("ad-btn-resume-now").textContent = t("adBtnResumeNow");
+      document.getElementById("ad-btn-exit").textContent = t("adBtnExit");
+      document.getElementById("ad-date-title").textContent = t("adDateTitle");
+      document.getElementById("ad-btn-save-date").textContent = t("adBtnSaveDate");
+      document.getElementById("ad-teachers-title").textContent = t("adTeachersTitle");
+      document.getElementById("ad-btn-reset-teachers").textContent = t("adBtnResetTeachers");
+      document.getElementById("ad-btn-add-teacher").textContent = t("adBtnAddTeacher");
+      document.getElementById("ad-students-title").textContent = t("adStudentsTitle");
+      document.getElementById("ad-btn-add-student").textContent = t("adBtnAddStudent");
+      document.getElementById("ad-btn-commit-top").textContent = t("adBtnCommit");
+      document.getElementById("ad-btn-commit-bottom").textContent = t("adBtnCommit");
+
+      document.getElementById("ad-trash-title").textContent = t("adTrashTitle");
+      document.getElementById("trash-pwd-input").placeholder = t("adTrashPwdPlaceholder");
+      document.getElementById("ad-btn-unlock-trash").textContent = t("adBtnUnlockTrash");
+
+      document.getElementById("ad-close-sys-title").textContent = t("adCloseSysTitle");
+      document.getElementById("ad-close-sys-desc").textContent = t("adCloseSysDesc");
+      document.getElementById("ad-btn-close-sys").textContent = t("adBtnCloseSys");
+      document.getElementById("ad-pause-sys-title").textContent = t("adPauseSysTitle");
+      document.getElementById("ad-pause-sys-desc").textContent = t("adPauseSysDesc");
+      document.getElementById("ad-pause-time-label").textContent = t("adPauseTimeLabel");
+      document.getElementById("ad-btn-pause-sys").textContent = t("adBtnPauseSys");
+
+      document.getElementById("close-confirm-title").textContent = t("closeConfirmTitle");
+      document.getElementById("close-confirm-desc").textContent = t("closeConfirmDesc");
+      document.getElementById("close-btn-cancel").textContent = t("closeBtnCancel");
+      document.getElementById("close-btn-ok").textContent = t("closeBtnOk");
+
+      document.getElementById("pause-confirm-title").textContent = t("pauseConfirmTitle");
+      document.getElementById("pause-btn-cancel").textContent = t("pauseBtnCancel");
+      document.getElementById("pause-btn-ok").textContent = t("pauseBtnOk");
+
+      document.getElementById("lightbox-close-btn").textContent = t("lightboxClose");
+
+      document.getElementById("tc-notice-title").textContent = t("tcNoticeTitle");
+      document.getElementById("tc-notice-thanks").textContent = t("tcNoticeThanks");
+      document.getElementById("tc-notice-btn").textContent = t("tcNoticeBtn");
+      const noticeUl = document.getElementById("tc-notice-list");
+      noticeUl.innerHTML = "";
+      t("tcNoticeItems").forEach((line) => {
+        const li = document.createElement("li");
+        li.textContent = line;
+        noticeUl.appendChild(li);
+      });
+
+      if (activeSesi) {
+        document.getElementById("sesi-badge").textContent = activeSesi === "PAGI" ? t("enPagiTitle") : t("enPetangTitle");
+      }
+      if (!document.getElementById("student-profile-box").classList.contains("hidden") && pendingStudent) {
+        renderStudentProfile(pendingStudent.ic);
+      }
+      if (!document.getElementById("teacher-work-box").classList.contains("hidden") && currentTeacherId) {
+        renderTeacherWorkspace(currentTeacherId);
+      }
+      if (!document.getElementById("page-admin").classList.contains("hidden")) {
+        renderAdminLists();
+      }
+    }
+
+    function openTujuanModal() {
+      document.getElementById("tujuan-modal").classList.remove("hidden");
+    }
+
+    function closeTujuanModal() {
+      document.getElementById("tujuan-modal").classList.add("hidden");
+    }
+
+    function openPhotoLightbox(src, caption = "") {
+      document.getElementById("lightbox-img").src = src || FALLBACK_AVATAR;
+      document.getElementById("lightbox-caption").textContent = caption;
+      document.getElementById("photo-lightbox").classList.remove("hidden");
+    }
+
+    function closePhotoLightbox() {
+      document.getElementById("photo-lightbox").classList.add("hidden");
+    }
+
+    function showSection(sectionId) {
+      if (isSystemLockedStatus(state.systemStatus) && !adminBypassLock) {
+        syncSystemLockView(false);
+        return;
+      }
+      ["page-lock", "page-entry", "page-sesi", "page-admin"].forEach((id) => {
+        document.getElementById(id).classList.toggle("hidden", id !== sectionId);
+      });
+    }
+
+    function backToEntry() {
+      state = loadState();
+      adminBypassLock = false;
+      if (syncSystemLockView(false)) return;
+      activeSesi = null;
+      pendingStudent = null;
+      currentTeacherId = null;
+      trashUnlocked = false;
+      document.getElementById("entry-admin-pwd").value = "";
+      document.getElementById("input-teacher-pwd").value = "";
+      document.getElementById("teacher-list-box").classList.add("hidden");
+      document.getElementById("teacher-work-box").classList.add("hidden");
+      document.getElementById("teacher-pwd-box").classList.remove("hidden");
+      resetStudentSearch();
+      renderPeriodBanner();
+      showSection("page-entry");
+    }
+
+    // ==================== 入口：SESI 与管理员密码 ====================
+    function enterSesi(sesi) {
+      state = loadState();
+      if (syncSystemLockView(false)) return;
+      activeSesi = sesi;
+      document.getElementById("sesi-badge").textContent = sesi === "PAGI" ? t("enPagiTitle") : t("enPetangTitle");
+      switchSesiMode("student");
+      showSection("page-sesi");
+    }
+
+    function loginAdminFromEntry() {
+      state = loadState();
+      if (syncSystemLockView(false)) return;
+      const pwd = (document.getElementById("entry-admin-pwd").value || "").trim().toUpperCase();
+      if (pwd !== "PRSMESTIHEBAT") {
+        alert(lang === "bm" ? "Kata laluan salah." : "管理员密码错误。");
+        return;
+      }
+      document.getElementById("entry-admin-pwd").value = "";
+      document.getElementById("input-period-date").value = state.periodDate;
+      renderAdminLists();
+      showSection("page-admin");
+    }
+
+    function switchSesiMode(mode) {
+      if (syncSystemLockView(true)) return;
+      document.getElementById("sesi-student-view").classList.toggle("hidden", mode !== "student");
+      document.getElementById("sesi-teacher-view").classList.toggle("hidden", mode !== "teacher");
+      document.getElementById("mode-btn-student").className =
+        mode === "student"
+          ? "px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 text-white"
+          : "px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700";
+      document.getElementById("mode-btn-teacher").className =
+        mode === "teacher"
+          ? "px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 text-white"
+          : "px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700";
+    }
+
+    // ==================== 规则计算 ====================
+    function normalizeIc(ic) {
+      return (ic || "").replace(/[^0-9]/g, "");
+    }
+
+    function normClass(cls) {
+      return (cls || "").trim().toUpperCase().replace(/\s+/g, " ");
+    }
+
+    function getAssignedTeachersForStudent(student) {
+      const stClass = normClass(student.class);
+      return state.teachers.filter(
+        (tc) => tc.sesi === student.sesi && tc.classes.map(normClass).includes(stClass)
+      );
+    }
+
+    function getStudentRoundCompletion(student) {
+      const assignedTeachers = getAssignedTeachersForStudent(student);
+      const pendingCount = assignedTeachers.filter((tc) => !tc.submitted).length;
+      return {
+        assignedCount: assignedTeachers.length,
+        pendingCount,
+        isComplete: assignedTeachers.length > 0 && pendingCount === 0
+      };
+    }
+
+    function computeCurrentRoundStatus(student) {
+      const assignedTeachers = getAssignedTeachersForStudent(student);
+      let tidakBaikCount = 0;
+      let anyVote = false;
+
+      for (const tc of assignedTeachers) {
+        const entry = normalizeScoreEntry(state.scores?.[tc.id]?.[student.ic]);
+        if (entry.vote === "BAIK" || entry.vote === "TIDAK BAIK") anyVote = true;
+        if (entry.vote === "TIDAK BAIK") tidakBaikCount += 1;
+      }
+
+      if (!anyVote && Array.isArray(student.pusinganRecords) && student.pusinganRecords.length > 0) {
+        return student.pusinganRecords[student.pusinganRecords.length - 1].status;
+      }
+
+      if (tidakBaikCount >= 2) return "GAGAL";
+      if (tidakBaikCount === 1) return "HAMPIR GAGAL";
+      return "LULUS";
+    }
+
+    function isGagalHiddenFromStudent(student, recordDate) {
+      const assignedTeachers = getAssignedTeachersForStudent(student);
+      const gagalTeachers = assignedTeachers.filter(
+        (tc) => normalizeScoreEntry(state.scores?.[tc.id]?.[student.ic]).vote === "TIDAK BAIK"
+      );
+      if (gagalTeachers.length >= 2) {
+        const anyAllowed = gagalTeachers.some(
+          (tc) => normalizeScoreEntry(state.scores?.[tc.id]?.[student.ic]).showGagalToStudent !== false
+        );
+        return !anyAllowed;
+      }
+      const tcWithFlag = assignedTeachers.find((tc) => tc.showGagalToStudent === false);
+      if (tcWithFlag && recordDate === state.periodDate) return true;
+      return false;
+    }
+
+    // ==================== 学生查询 ====================
+    function checkStudentName() {
+      if (syncSystemLockView(true)) return;
+      const clean = normalizeIc(document.getElementById("input-ic").value);
+      const found = state.students.find((s) => s.sesi === activeSesi && normalizeIc(s.ic) === clean);
+      if (!found) {
+        alert(lang === "bm" ? "Rekod tidak ditemui dalam sesi ini." : "此 Sesi 中找不到该 IC 号码。");
+        return;
+      }
+      pendingStudent = found;
+      document.getElementById("confirm-student-name").textContent = found.name;
+      document.getElementById("student-ic-box").classList.add("hidden");
+      document.getElementById("student-confirm-box").classList.remove("hidden");
+    }
+
+    function cancelStudentConfirm() {
+      pendingStudent = null;
+      document.getElementById("student-confirm-box").classList.add("hidden");
+      document.getElementById("student-ic-box").classList.remove("hidden");
+    }
+
+    function enterStudentProfile() {
+      if (syncSystemLockView(true)) return;
+      if (!pendingStudent) return;
+      document.getElementById("student-confirm-box").classList.add("hidden");
+      document.getElementById("student-profile-box").classList.remove("hidden");
+      renderStudentProfile(pendingStudent.ic);
+    }
+
+    function resetStudentSearch() {
+      pendingStudent = null;
+      document.getElementById("input-ic").value = "";
+      document.getElementById("student-profile-box").classList.add("hidden");
+      document.getElementById("student-confirm-box").classList.add("hidden");
+      document.getElementById("student-ic-box").classList.remove("hidden");
+    }
+
+    function renderStudentProfile(ic) {
+      const student = state.students.find((s) => s.ic === ic);
+      if (!student) return;
+
+      document.getElementById("st-photo").src = student.photo || FALLBACK_AVATAR;
+      document.getElementById("st-profile-name").textContent = student.name;
+      document.getElementById("st-profile-meta").textContent = `${student.class} • ${student.sesi}`;
+      document.getElementById("st-current-pusingan").textContent = t("pusinganPrefix") + state.periodDate;
+
+      const totals = normalizeTotals(student.totals);
+      student.totals = totals;
+      document.getElementById("st-total-gagal-val").textContent = totals.gagal;
+      document.getElementById("st-total-hampir-val").textContent = totals.hampirGagal;
+      document.getElementById("st-total-lulus-val").textContent = totals.lulus;
+
+      const comp = getStudentRoundCompletion(student);
+      const incBox = document.getElementById("st-incomplete-box");
+      const alertBox = document.getElementById("st-alert-box");
+
+      if (!comp.isComplete) {
+        incBox.textContent = t("stIncomplete")(comp.pendingCount);
+        incBox.classList.remove("hidden");
+        alertBox.className = "hidden";
+      } else {
+        incBox.classList.add("hidden");
+      }
+
+      const rawCurrentStatus = computeCurrentRoundStatus(student);
+      const hideCurrentGagal = rawCurrentStatus === "GAGAL" && isGagalHiddenFromStudent(student, state.periodDate);
+      const displayCurrentStatus = hideCurrentGagal ? "HAMPIR GAGAL" : rawCurrentStatus;
+
+      const badge = document.getElementById("st-current-badge");
+      if (!comp.isComplete) {
+        badge.textContent = lang === "bm" ? "BELUM LENGKAP" : "尚未完整";
+        badge.className = "inline-block px-6 py-2.5 rounded-full text-lg font-extrabold bg-slate-200 text-slate-700 border border-slate-300";
+      } else if (displayCurrentStatus === "GAGAL") {
+        badge.textContent = t("gagalText");
+        badge.className = "inline-block px-6 py-2.5 rounded-full text-lg font-extrabold bg-red-100 text-red-700 border border-red-300";
+      } else if (displayCurrentStatus === "HAMPIR GAGAL") {
+        badge.textContent = t("hampirGagalText");
+        badge.className = "inline-block px-6 py-2.5 rounded-full text-lg font-extrabold bg-amber-100 text-amber-800 border border-amber-300";
+      } else {
+        badge.textContent = t("lulusText");
+        badge.className = "inline-block px-6 py-2.5 rounded-full text-lg font-extrabold bg-emerald-100 text-emerald-700 border border-emerald-300";
+      }
+
+      const historyList = document.getElementById("st-history-list");
+      historyList.innerHTML = "";
+      (student.pusinganRecords || []).forEach((item, idx) => {
+        if (item.status === "GAGAL" && item.hiddenToStudent) return;
+
+        const row = document.createElement("div");
+        row.className = "flex justify-between items-center p-3 rounded-xl border bg-slate-50 text-sm";
+        const tagClass =
+          item.status === "GAGAL"
+            ? "bg-red-100 text-red-700"
+            : item.status === "HAMPIR GAGAL"
+            ? "bg-amber-100 text-amber-800"
+            : "bg-emerald-100 text-emerald-700";
+        row.innerHTML = `
+          <span class="font-medium text-slate-700">Pusingan ${idx + 1} (${item.date})</span>
+          <span class="px-3 py-1 rounded-full text-xs font-bold ${tagClass}">${item.status}</span>
+        `;
+        historyList.appendChild(row);
+      });
+
+      if (comp.isComplete) {
+        if (totals.gagal >= 2) {
+          alertBox.innerHTML = `<span class="inline-block px-2 py-0.5 rounded bg-red-700 text-white text-xs mr-2">${t("amaranBadge")}</span>${t("warnFiveDays")}`;
+          alertBox.className = "p-4 rounded-xl text-sm font-bold border bg-red-50 text-red-800 border-red-300";
+        } else if (totals.gagal === 1 || totals.hampirGagal >= 1 || displayCurrentStatus === "HAMPIR GAGAL" || displayCurrentStatus === "GAGAL") {
+          alertBox.textContent = t("warnOnceOrTwoHampir");
+          alertBox.className = "p-4 rounded-xl text-sm font-bold border bg-amber-50 text-amber-800 border-amber-300";
+        } else {
+          alertBox.textContent = t("encourageLulus");
+          alertBox.className = "p-4 rounded-xl text-sm font-bold border bg-emerald-50 text-emerald-800 border-emerald-300";
+        }
+      }
+    }
+
+    // ==================== 老师评分 ====================
+    function loginTeacher() {
+      if (syncSystemLockView(true)) return;
+      const pwd = (document.getElementById("input-teacher-pwd").value || "").trim();
+      if (pwd !== "aeb1234") {
+        alert(lang === "bm" ? "Kata laluan salah." : "老师密码错误。");
+        return;
+      }
+      document.getElementById("input-teacher-pwd").value = "";
+      document.getElementById("teacher-notice-modal").classList.remove("hidden");
+    }
+
+    function acknowledgeTeacherNotice() {
+      if (syncSystemLockView(true)) return;
+      document.getElementById("teacher-notice-modal").classList.add("hidden");
+      document.getElementById("teacher-pwd-box").classList.add("hidden");
+      document.getElementById("teacher-list-box").classList.remove("hidden");
+      renderTeacherCards();
+    }
+
+    function logoutTeacher() {
+      currentTeacherId = null;
+      document.getElementById("teacher-work-box").classList.add("hidden");
+      document.getElementById("teacher-list-box").classList.add("hidden");
+      document.getElementById("teacher-pwd-box").classList.remove("hidden");
+    }
+
+    function renderTeacherCards() {
+      const container = document.getElementById("teacher-cards");
+      container.innerHTML = "";
+      const sesiTeachers = state.teachers.filter((tc) => tc.sesi === activeSesi);
+
+      sesiTeachers.forEach((tc) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.onclick = () => openTeacherWorkspace(tc.id);
+        card.className = "bg-white hover:border-indigo-500 border-2 rounded-2xl p-5 text-left shadow-sm transition space-y-1";
+        card.innerHTML = `
+          <div class="font-bold text-lg text-slate-800">${tc.name}</div>
+          <div class="text-xs text-slate-500">${tc.classes.join(", ")}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function openTeacherWorkspace(teacherId) {
+      if (syncSystemLockView(true)) return;
+      currentTeacherId = teacherId;
+      document.getElementById("teacher-list-box").classList.add("hidden");
+      document.getElementById("teacher-work-box").classList.remove("hidden");
+      renderTeacherWorkspace(teacherId);
+    }
+
+    function backToTeacherList() {
+      currentTeacherId = null;
+      document.getElementById("teacher-work-box").classList.add("hidden");
+      document.getElementById("teacher-list-box").classList.remove("hidden");
+      renderTeacherCards();
+    }
+
+    function getAssignedStudentsForTeacher(tc) {
+      const allowedClasses = tc.classes.map(normClass);
+      return state.students.filter(
+        (s) => s.sesi === tc.sesi && allowedClasses.includes(normClass(s.class))
+      );
+    }
+
+    function renderTeacherWorkspace(teacherId) {
+      const tc = state.teachers.find((x) => x.id === teacherId);
+      if (!tc) return;
+
+      document.getElementById("tc-active-name").textContent = tc.name;
+      document.getElementById("tc-active-classes").textContent = tc.classes.join(", ");
+
+      if (tc.submitted) {
+        document.getElementById("teacher-done-box").classList.remove("hidden");
+        document.getElementById("teacher-students-form").classList.add("hidden");
+        document.getElementById("tc-btn-save").classList.add("hidden");
+        return;
+      }
+
+      document.getElementById("teacher-done-box").classList.add("hidden");
+      document.getElementById("teacher-students-form").classList.remove("hidden");
+      document.getElementById("tc-btn-save").classList.remove("hidden");
+
+      if (!state.scores[tc.id]) state.scores[tc.id] = {};
+      const assignedStudents = getAssignedStudentsForTeacher(tc);
+      const list = document.getElementById("teacher-students-form");
+      list.innerHTML = "";
+
+      assignedStudents.forEach((st) => {
+        const entry = normalizeScoreEntry(state.scores[tc.id][st.ic]);
+        state.scores[tc.id][st.ic] = entry;
+        const avatarSrc = st.photo || FALLBACK_AVATAR;
+
+        const row = document.createElement("div");
+        row.className = "bg-white border rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm";
+        row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <img src="${avatarSrc}" onclick="openPhotoLightbox('${avatarSrc.replace(/'/g, "\\'")}', '${st.name.replace(/'/g, "\\'")} (${st.class.replace(/'/g, "\\'")})')" class="w-12 h-12 rounded-full object-cover border bg-slate-100 cursor-pointer hover:ring-2 hover:ring-indigo-400" title="${t("stPhotoTip")}" />
+            <div>
+              <div class="font-bold text-slate-800">${st.name}</div>
+              <div class="text-xs text-slate-500">${st.class}</div>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 md:max-w-lg justify-end">
+            <div class="flex gap-2 shrink-0">
+              <button type="button" onclick="setStudentVote('${tc.id}', '${st.ic}', 'BAIK')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${
+                entry.vote === "BAIK" ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-700 border border-slate-200"
+              }">BAIK</button>
+              <button type="button" onclick="setStudentVote('${tc.id}', '${st.ic}', 'TIDAK BAIK')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${
+                entry.vote === "TIDAK BAIK" ? "bg-red-600 text-white" : "bg-slate-100 text-slate-700 border border-slate-200"
+              }">TIDAK BAIK</button>
+            </div>
+            <input type="text" value="${(entry.reason || "").replace(/"/g, "&quot;")}" onchange="setStudentReason('${tc.id}', '${st.ic}', this.value)" placeholder="${t("tcReasonPlaceholder")}" class="border rounded-xl px-3 py-1.5 text-xs flex-1 bg-slate-50" />
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function setStudentVote(teacherId, ic, vote) {
+      if (!state.scores[teacherId]) state.scores[teacherId] = {};
+      const current = normalizeScoreEntry(state.scores[teacherId][ic]);
+      current.vote = vote;
+      state.scores[teacherId][ic] = current;
+      saveState();
+      renderTeacherWorkspace(teacherId);
+    }
+
+    function setStudentReason(teacherId, ic, reason) {
+      if (!state.scores[teacherId]) state.scores[teacherId] = {};
+      const current = normalizeScoreEntry(state.scores[teacherId][ic]);
+      current.reason = reason;
+      state.scores[teacherId][ic] = current;
+      saveState();
+    }
+
+    function recordTeacherSnapshotForDate(student, tc, entry, dateStr) {
+      student.dateTeacherLogs = student.dateTeacherLogs || {};
+      if (!Array.isArray(student.dateTeacherLogs[dateStr])) {
+        student.dateTeacherLogs[dateStr] = [];
+      }
+      const snap = {
+        teacherId: tc.id,
+        teacherName: tc.name,
+        vote: entry.vote || "-",
+        reason: entry.reason || "",
+        showGagalToStudent: entry.showGagalToStudent !== false
+      };
+      const existingIdx = student.dateTeacherLogs[dateStr].findIndex((x) => x.teacherId === tc.id);
+      if (existingIdx >= 0) {
+        student.dateTeacherLogs[dateStr][existingIdx] = snap;
+      } else {
+        student.dateTeacherLogs[dateStr].push(snap);
+      }
+    }
+
+    function syncStudentPusinganEntry(student, status, hiddenToStudent) {
+      student.pusinganRecords = student.pusinganRecords || [];
+      student.archiveHistory = student.archiveHistory || [];
+      student.countedDates = student.countedDates || [];
+      student.totals = normalizeTotals(student.totals);
+
+      const existingIdx = student.pusinganRecords.findIndex((r) => r.date === state.periodDate);
+      const recObj = { date: state.periodDate, status, hiddenToStudent: Boolean(hiddenToStudent) };
+      if (existingIdx >= 0) {
+        student.pusinganRecords[existingIdx] = recObj;
+      } else {
+        student.pusinganRecords.push(recObj);
+      }
+
+      const archIdx = student.archiveHistory.findIndex((r) => r.date === state.periodDate);
+      const archObj = { date: state.periodDate, status };
+      if (archIdx >= 0) {
+        student.archiveHistory[archIdx] = archObj;
+      } else {
+        student.archiveHistory.push(archObj);
+      }
+
+      if (!student.countedDates.includes(state.periodDate)) {
+        if (status === "GAGAL") student.totals.gagal += 1;
+        else if (status === "HAMPIR GAGAL") student.totals.hampirGagal += 1;
+        else if (status === "LULUS") student.totals.lulus += 1;
+        student.totals = normalizeTotals(student.totals);
+        student.countedDates.push(state.periodDate);
+      }
+    }
+
+    function triggerSaveTeacherEvaluation() {
+      if (syncSystemLockView(true)) return;
+      const tc = state.teachers.find((x) => x.id === currentTeacherId);
+      if (!tc) return;
+
+      const assignedStudents = getAssignedStudentsForTeacher(tc);
+      const teacherScores = state.scores[tc.id] || {};
+      const hasMissing = assignedStudents.some((st) => {
+        const v = normalizeScoreEntry(teacherScores[st.ic]).vote;
+        return v !== "BAIK" && v !== "TIDAK BAIK";
+      });
+
+      if (hasMissing) {
+        alert(t("tcUnfilledAlert"));
+        return;
+      }
+
+      const hasAnyTidakBaik = assignedStudents.some(
+        (st) => normalizeScoreEntry(teacherScores[st.ic]).vote === "TIDAK BAIK"
+      );
+
+      if (hasAnyTidakBaik) {
+        document.getElementById("share-gagal-modal").classList.remove("hidden");
+      } else {
+        finalizeTeacherSave(true);
+      }
+    }
+
+    function finalizeTeacherSave(shareTidakBaik) {
+      document.getElementById("share-gagal-modal").classList.add("hidden");
+      const tc = state.teachers.find((x) => x.id === currentTeacherId);
+      if (!tc) return;
+
+      const assignedStudents = getAssignedStudentsForTeacher(tc);
+      tc.showGagalToStudent = Boolean(shareTidakBaik);
+      tc.submitted = true;
+
+      assignedStudents.forEach((st) => {
+        const entry = normalizeScoreEntry(state.scores[tc.id][st.ic]);
+        entry.showGagalToStudent = Boolean(shareTidakBaik);
+        state.scores[tc.id][st.ic] = entry;
+        recordTeacherSnapshotForDate(st, tc, entry, state.periodDate);
+
+        const computedStatus = computeCurrentRoundStatus(st);
+        const comp = getStudentRoundCompletion(st);
+        if (comp.isComplete) {
+          syncStudentPusinganEntry(st, computedStatus, computedStatus === "GAGAL" && !shareTidakBaik);
+        }
+      });
+
+      saveState();
+      renderTeacherWorkspace(tc.id);
+    }
+
+    // ==================== 管理员设置 & 系统紧急关闭 / 暂时停用 ====================
+    function toggleAdminDateLog(ic, dateStr) {
+      if (openDateLogs[ic] === dateStr) {
+        delete openDateLogs[ic];
+      } else {
+        openDateLogs[ic] = dateStr;
+      }
+      renderAdminLists();
+    }
+
+    function handleNewStudentFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) {
+        pendingNewPhotoDataUrl = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingNewPhotoDataUrl = String(reader.result || "");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function commitAllAdminChanges(showToast = false) {
+      const dateInput = document.getElementById("input-period-date");
+      if (dateInput && dateInput.value.trim()) {
+        state.periodDate = dateInput.value.trim();
+      }
+
+      state.teachers.forEach((tc) => {
+        const sesiEl = document.getElementById(`edit-tc-sesi-${tc.id}`);
+        const nameEl = document.getElementById(`edit-tc-name-${tc.id}`);
+        const clsEl = document.getElementById(`edit-tc-classes-${tc.id}`);
+        if (sesiEl) tc.sesi = sesiEl.value;
+        if (nameEl && nameEl.value.trim()) tc.name = nameEl.value.trim();
+        if (clsEl) {
+          tc.classes = clsEl.value
+            .split(",")
+            .map((c) => c.trim())
+            .filter(Boolean);
+        }
+      });
+
+      state.students.forEach((st) => {
+        const sesiEl = document.getElementById(`edit-st-sesi-${st.ic}`);
+        const nameEl = document.getElementById(`edit-st-name-${st.ic}`);
+        const clsEl = document.getElementById(`edit-st-class-${st.ic}`);
+        const icEl = document.getElementById(`edit-st-ic-${st.ic}`);
+        const gEl = document.getElementById(`edit-st-tot-gagal-${st.ic}`);
+        const hEl = document.getElementById(`edit-st-tot-hampir-${st.ic}`);
+        const lEl = document.getElementById(`edit-st-tot-lulus-${st.ic}`);
+
+        if (sesiEl) st.sesi = sesiEl.value;
+        if (nameEl && nameEl.value.trim()) st.name = nameEl.value.trim();
+        if (clsEl && clsEl.value.trim()) st.class = clsEl.value.trim();
+        if (icEl) {
+          const cleanIc = normalizeIc(icEl.value);
+          if (cleanIc) st.ic = cleanIc;
+        }
+        st.totals = normalizeTotals({
+          gagal: parseInt(gEl?.value, 10) || 0,
+          hampirGagal: parseInt(hEl?.value, 10) || 0,
+          lulus: parseInt(lEl?.value, 10) || 0
+        });
+      });
+
+      saveState();
+      renderAdminLists();
+      if (showToast) {
+        alert(t("adCommitDone"));
+      }
+    }
+
+    function updatePeriodDate() {
+      commitAllAdminChanges(true);
+    }
+
+    function resetTeachersScoring() {
+      commitAllAdminChanges(false);
+      state.scores = {};
+      state.teachers.forEach((tc) => {
+        tc.submitted = false;
+      });
+      state.students.forEach((st) => {
+        st.countedDates = (st.countedDates || []).filter((d) => d !== state.periodDate);
+      });
+      saveState();
+      alert(t("adResetTeachersDone"));
+    }
+
+    function addTeacher() {
+      const sesi = document.getElementById("new-teacher-sesi").value;
+      const name = document.getElementById("new-teacher-name").value.trim();
+      const classesRaw = document.getElementById("new-teacher-classes").value.trim();
+      if (!name || !classesRaw) return;
+      const classes = classesRaw.split(",").map((c) => c.trim()).filter(Boolean);
+
+      state.teachers.push({
+        id: "g_" + Date.now(),
+        sesi,
+        name,
+        classes,
+        submitted: false,
+        showGagalToStudent: true
+      });
+      document.getElementById("new-teacher-name").value = "";
+      document.getElementById("new-teacher-classes").value = "";
+      saveState();
+      renderAdminLists();
+    }
+
+    function updateTeacherItem(id) {
+      commitAllAdminChanges(true);
+    }
+
+    function removeTeacher(id) {
+      state.teachers = state.teachers.filter((t) => t.id !== id);
+      delete state.scores[id];
+      saveState();
+      renderAdminLists();
+    }
+
+    function addStudent() {
+      const sesi = document.getElementById("new-student-sesi").value;
+      const name = document.getElementById("new-student-name").value.trim();
+      const ic = normalizeIc(document.getElementById("new-student-ic").value);
+      const cls = document.getElementById("new-student-class").value.trim();
+      const url = document.getElementById("new-student-photo-url").value.trim();
+      if (!name || !ic || !cls) return;
+
+      const photo = pendingNewPhotoDataUrl || url || FALLBACK_AVATAR;
+      state.students.push({
+        sesi,
+        name,
+        ic,
+        class: cls,
+        photo,
+        pusinganRecords: [],
+        archiveHistory: [],
+        dateTeacherLogs: {},
+        countedDates: [],
+        totals: { gagal: 0, hampirGagal: 0, lulus: 0 }
+      });
+
+      pendingNewPhotoDataUrl = "";
+      document.getElementById("new-student-name").value = "";
+      document.getElementById("new-student-ic").value = "";
+      document.getElementById("new-student-class").value = "";
+      document.getElementById("new-student-photo-url").value = "";
+      document.getElementById("new-student-photo-file").value = "";
+      saveState();
+      renderAdminLists();
+    }
+
+    function handleEditStudentFile(ic, event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const st = state.students.find((x) => x.ic === ic);
+        if (st) {
+          st.photo = String(reader.result || FALLBACK_AVATAR);
+          saveState();
+          renderAdminLists();
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateStudentItem(ic) {
+      commitAllAdminChanges(true);
+    }
+
+    function addStudentHistory(ic) {
+      commitAllAdminChanges(false);
+      const st = state.students.find((x) => x.ic === ic);
+      if (!st) return;
+      const dateVal = document.getElementById(`hist-date-${ic}`).value.trim() || state.periodDate;
+      const statusVal = document.getElementById(`hist-status-${ic}`).value;
+      const entry = { date: dateVal, status: statusVal };
+
+      st.pusinganRecords = st.pusinganRecords || [];
+      st.archiveHistory = st.archiveHistory || [];
+      st.dateTeacherLogs = st.dateTeacherLogs || {};
+
+      if (!st.dateTeacherLogs[dateVal]) {
+        const snaps = [];
+        state.teachers.forEach((tc) => {
+          const raw = state.scores?.[tc.id]?.[st.ic];
+          const sc = normalizeScoreEntry(raw);
+          if (sc.vote || sc.reason) {
+            snaps.push({
+              teacherId: tc.id,
+              teacherName: tc.name,
+              vote: sc.vote || "-",
+              reason: sc.reason || "",
+              showGagalToStudent: sc.showGagalToStudent !== false
+            });
+          }
+        });
+        if (snaps.length > 0) st.dateTeacherLogs[dateVal] = snaps;
+      }
+
+      st.pusinganRecords.push({ ...entry, hiddenToStudent: false });
+      st.archiveHistory.push({ ...entry });
+
+      st.totals = st.totals || { gagal: 0, hampirGagal: 0, lulus: 0 };
+      if (statusVal === "GAGAL") st.totals.gagal += 1;
+      if (statusVal === "HAMPIR GAGAL") st.totals.hampirGagal += 1;
+      if (statusVal === "LULUS") st.totals.lulus += 1;
+      st.totals = normalizeTotals(st.totals);
+
+      saveState();
+      renderAdminLists();
+    }
+
+    function removeStudentArchiveHistory(ic, index) {
+      const st = state.students.find((x) => x.ic === ic);
+      if (!st) return;
+      const removed = (st.archiveHistory || [])[index];
+      st.archiveHistory.splice(index, 1);
+      if (removed && Array.isArray(st.pusinganRecords)) {
+        const pIdx = st.pusinganRecords.findIndex(
+          (r) => r.date === removed.date && r.status === removed.status
+        );
+        if (pIdx >= 0) st.pusinganRecords.splice(pIdx, 1);
+      }
+      saveState();
+      renderAdminLists();
+    }
+
+    function removeStudent(ic) {
+      state.students = state.students.filter((s) => s.ic !== ic);
+      saveState();
+      renderAdminLists();
+    }
+
+    function getTeacherNotesForStudentOnDate(student, dateStr) {
+      const fromLog = Array.isArray(student.dateTeacherLogs?.[dateStr])
+        ? [...student.dateTeacherLogs[dateStr]]
+        : [];
+
+      if (dateStr === state.periodDate) {
+        state.teachers.forEach((tc) => {
+          const raw = state.scores?.[tc.id]?.[student.ic];
+          const entry = normalizeScoreEntry(raw);
+          if (entry.vote || entry.reason) {
+            const idx = fromLog.findIndex((x) => x.teacherId === tc.id);
+            const item = {
+              teacherId: tc.id,
+              teacherName: tc.name,
+              vote: entry.vote || "-",
+              reason: entry.reason || "",
+              showGagalToStudent: entry.showGagalToStudent !== false
+            };
+            if (idx >= 0) fromLog[idx] = item;
+            else fromLog.push(item);
+          }
+        });
+      }
+      return fromLog;
+    }
+
+    // ==================== 已删除资料库（REKODRAHSIA） ====================
+    function unlockTrashVault() {
+      const pwd = (document.getElementById("trash-pwd-input").value || "").trim().toUpperCase();
+      if (pwd !== "REKODRAHSIA") {
+        alert(t("adTrashWrongPwd"));
+        return;
+      }
+      trashUnlocked = true;
+      document.getElementById("trash-pwd-input").value = "";
+      renderTrashVault();
+    }
+
+    function renderTrashVault() {
+      const archive = Array.isArray(state.deletedArchive) ? state.deletedArchive : [];
+      document.getElementById("ad-trash-count").textContent = `${archive.length} 份`;
+
+      const unlockBox = document.getElementById("trash-unlock-box");
+      const contentBox = document.getElementById("trash-vault-content");
+
+      if (!trashUnlocked) {
+        unlockBox.classList.remove("hidden");
+        contentBox.classList.add("hidden");
+        return;
+      }
+
+      unlockBox.classList.add("hidden");
+      contentBox.classList.remove("hidden");
+      contentBox.innerHTML = "";
+
+      if (archive.length === 0) {
+        contentBox.innerHTML = `<div class="text-xs text-slate-400 py-2">目前没有已删除的数据备份。</div>`;
+        return;
+      }
+
+      archive.forEach((item, idx) => {
+        const snap = item.snapshot || {};
+        const stCount = (snap.students || []).length;
+        const tcCount = (snap.teachers || []).length;
+        const row = document.createElement("div");
+        row.className = "p-3.5 rounded-xl border bg-slate-50 flex flex-wrap items-center justify-between gap-3 text-xs";
+        row.innerHTML = `
+          <div class="space-y-0.5">
+            <div class="font-bold text-slate-800">删除时间：${item.deletedAt}</div>
+            <div class="text-slate-500">评估日期：${snap.periodDate || "-"} • 学员：${stCount} 人 • 老师：${tcCount} 位</div>
+          </div>
+          <button type="button" onclick="restoreDeletedSnapshot(${idx})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs">${t("adRestoreBtn")}</button>
+        `;
+        contentBox.appendChild(row);
+      });
+    }
+
+    function restoreDeletedSnapshot(index) {
+      const archive = Array.isArray(state.deletedArchive) ? state.deletedArchive : [];
+      const target = archive[index];
+      if (!target || !target.snapshot) return;
+
+      const keptArchive = [...archive];
+      const snap = migrateState(target.snapshot);
+
+      state = {
+        ...snap,
+        systemStatus: "ACTIVE",
+        pausedUntil: "",
+        deletedArchive: keptArchive
+      };
+      adminBypassLock = false;
+
+      document.getElementById("input-period-date").value = state.periodDate;
+      saveState();
+      renderAdminLists();
+      alert(lang === "bm" ? "Data telah dipulihkan & sistem aktif semula." : "已成功恢复该份资料，系统已恢复正常！");
+    }
+
+    // ==================== 管理员列表渲染 ====================
+    function renderAdminLists() {
+      const tContainer = document.getElementById("admin-teacher-list");
+      tContainer.innerHTML = "";
+      state.teachers.forEach((tc) => {
+        const div = document.createElement("div");
+        div.className = "p-3 rounded-xl border bg-slate-50 flex flex-wrap items-center gap-2 text-sm";
+        div.innerHTML = `
+          <select id="edit-tc-sesi-${tc.id}" class="border rounded-lg px-2 py-1.5 text-xs bg-white">
+            <option value="PAGI" ${tc.sesi === "PAGI" ? "selected" : ""}>SESI PAGI</option>
+            <option value="PETANG" ${tc.sesi === "PETANG" ? "selected" : ""}>SESI PETANG</option>
+          </select>
+          <input id="edit-tc-name-${tc.id}" type="text" value="${tc.name}" class="border rounded-lg px-2.5 py-1.5 text-xs font-bold flex-1 min-w-[120px]" />
+          <input id="edit-tc-classes-${tc.id}" type="text" value="${tc.classes.join(", ")}" class="border rounded-lg px-2.5 py-1.5 text-xs flex-1 min-w-[160px]" />
+          <button type="button" onclick="updateTeacherItem('${tc.id}')" class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Save</button>
+          <button type="button" onclick="removeTeacher('${tc.id}')" class="bg-red-100 text-red-700 px-2.5 py-1.5 rounded-lg text-xs font-bold">X</button>
+        `;
+        tContainer.appendChild(div);
+      });
+
+      const sContainer = document.getElementById("admin-student-list");
+      sContainer.innerHTML = "";
+      state.students.forEach((st) => {
+        const totals = normalizeTotals(st.totals);
+        st.totals = totals;
+        const avatarSrc = st.photo || FALLBACK_AVATAR;
+
+        const histHtml = (st.archiveHistory || [])
+          .map(
+            (h, idx) => `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-white border">
+              <b>${h.date}</b>: ${h.status}
+              <button type="button" onclick="removeStudentArchiveHistory('${st.ic}', ${idx})" class="text-red-600 font-bold ml-1">×</button>
+            </span>`
+          )
+          .join("");
+
+        const dateSet = new Set([
+          ...Object.keys(st.dateTeacherLogs || {}),
+          ...(st.archiveHistory || []).map((h) => h.date),
+          state.periodDate
+        ]);
+        const dates = Array.from(dateSet).filter(Boolean);
+        const selectedDate = openDateLogs[st.ic] || "";
+
+        const dateButtonsHtml = dates
+          .map((d) => {
+            const isSelected = selectedDate === d;
+            return `<button type="button" onclick="toggleAdminDateLog('${st.ic}', '${d.replace(/'/g, "\\'")}')" class="px-3 py-1 rounded-lg text-xs font-bold border transition ${
+              isSelected
+                ? "bg-indigo-600 text-white border-indigo-600"
+                : "bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50"
+            }">${d}</button>`;
+          })
+          .join("");
+
+        let dateDetailHtml = "";
+        if (selectedDate) {
+          const dayNotes = getTeacherNotesForStudentOnDate(st, selectedDate);
+          dateDetailHtml =
+            dayNotes.length > 0
+              ? `<div class="mt-2 p-3 rounded-xl bg-white border border-indigo-200 space-y-1.5">
+                  <div class="text-xs font-bold text-indigo-800">${selectedDate} 老师评分记录：</div>
+                  ${dayNotes
+                    .map(
+                      (n) => `<div class="text-xs bg-slate-50 border rounded-lg px-2.5 py-1.5">
+                        <b>${n.teacherName}</b>: <span class="font-bold">${n.vote}</span>
+                        ${n.reason ? ` — <span class="text-slate-600">${n.reason}</span>` : ""}
+                        ${n.vote === "TIDAK BAIK" ? ` <span class="text-[11px] text-indigo-700">[TIDAK BAIK 公开给学生: ${n.showGagalToStudent ? "是" : "否"}]</span>` : ""}
+                      </div>`
+                    )
+                    .join("")}
+                </div>`
+              : `<div class="mt-2 p-2.5 rounded-xl bg-white border text-xs text-slate-400">${selectedDate} 暂无老师评分记录。</div>`;
+        }
+
+        const div = document.createElement("div");
+        div.className = "p-4 rounded-xl border bg-slate-50 space-y-3 text-sm";
+        div.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2">
+            <img src="${avatarSrc}" onclick="openPhotoLightbox('${avatarSrc.replace(/'/g, "\\'")}', '${st.name.replace(/'/g, "\\'")}')" class="w-11 h-11 rounded-full object-cover border bg-white cursor-pointer" />
+            <select id="edit-st-sesi-${st.ic}" class="border rounded-lg px-2 py-1.5 text-xs bg-white">
+              <option value="PAGI" ${st.sesi === "PAGI" ? "selected" : ""}>SESI PAGI</option>
+              <option value="PETANG" ${st.sesi === "PETANG" ? "selected" : ""}>SESI PETANG</option>
+            </select>
+            <input id="edit-st-name-${st.ic}" type="text" value="${st.name}" class="border rounded-lg px-2.5 py-1.5 text-xs font-bold min-w-[120px]" />
+            <input id="edit-st-ic-${st.ic}" type="text" value="${st.ic}" class="border rounded-lg px-2.5 py-1.5 text-xs font-mono min-w-[120px]" />
+            <input id="edit-st-class-${st.ic}" type="text" value="${st.class}" class="border rounded-lg px-2.5 py-1.5 text-xs min-w-[90px]" />
+            <label class="bg-white border px-2.5 py-1.5 rounded-lg text-xs cursor-pointer hover:bg-slate-100">
+              Foto
+              <input type="file" accept="image/*" onchange="handleEditStudentFile('${st.ic}', event)" class="hidden" />
+            </label>
+            <button type="button" onclick="updateStudentItem('${st.ic}')" class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Save</button>
+            <button type="button" onclick="removeStudent('${st.ic}')" class="bg-red-100 text-red-700 px-2.5 py-1.5 rounded-lg text-xs font-bold">X</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-200 text-xs">
+            <span class="font-semibold text-slate-600">累计总数（2 HAMPIR GAGAL = 1 GAGAL）:</span>
+            <label class="inline-flex items-center gap-1">GAGAL <input id="edit-st-tot-gagal-${st.ic}" type="number" min="0" value="${totals.gagal}" class="w-16 border rounded px-2 py-1 bg-white" /></label>
+            <label class="inline-flex items-center gap-1">HAMPIR GAGAL <input id="edit-st-tot-hampir-${st.ic}" type="number" min="0" value="${totals.hampirGagal}" class="w-16 border rounded px-2 py-1 bg-white" /></label>
+            <label class="inline-flex items-center gap-1">LULUS <input id="edit-st-tot-lulus-${st.ic}" type="number" min="0" value="${totals.lulus}" class="w-16 border rounded px-2 py-1 bg-white" /></label>
+          </div>
+
+          <div class="space-y-1.5 pt-2 border-t border-slate-200">
+            <div class="text-xs font-semibold text-slate-600">按日期查看全部老师评分与原因（仅管理员可见）:</div>
+            <div class="flex flex-wrap gap-2">${dateButtonsHtml}</div>
+            ${dateDetailHtml}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
+            <span class="text-xs font-semibold text-slate-600">History:</span>
+            ${histHtml}
+            <input id="hist-date-${st.ic}" type="text" placeholder="Tarikh" value="${state.periodDate}" class="border rounded-lg px-2 py-1 text-xs w-32 bg-white" />
+            <select id="hist-status-${st.ic}" class="border rounded-lg px-2 py-1 text-xs bg-white">
+              <option value="LULUS">LULUS</option>
+              <option value="HAMPIR GAGAL">HAMPIR GAGAL</option>
+              <option value="GAGAL">GAGAL</option>
+            </select>
+            <button type="button" onclick="addStudentHistory('${st.ic}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs font-bold">+</button>
+          </div>
+        `;
+        sContainer.appendChild(div);
+      });
+
+      renderTrashVault();
+    }
+
+    // ==================== 第一种：关闭全部系统 ====================
+    function openCloseSystemConfirm() {
+      document.getElementById("close-sys-modal").classList.remove("hidden");
+    }
+
+    function closeCloseSystemConfirm() {
+      document.getElementById("close-sys-modal").classList.add("hidden");
+    }
+
+    function confirmCloseAllSystem() {
+      commitAllAdminChanges(false);
+      const nowStr = new Date().toLocaleString(lang === "bm" ? "ms-MY" : "zh-CN");
+      const snapshot = {
+        periodDate: state.periodDate,
+        teachers: state.teachers,
+        students: state.students,
+        scores: state.scores
+      };
+
+      const nextArchive = [
+        { deletedAt: nowStr, snapshot },
+        ...(Array.isArray(state.deletedArchive) ? state.deletedArchive : [])
+      ];
+
+      state = {
+        ...emptyState(),
+        periodDate: state.periodDate,
+        systemStatus: "CLOSED",
+        pausedUntil: "",
+        deletedArchive: nextArchive
+      };
+
+      trashUnlocked = false;
+      adminBypassLock = false;
+      activeSesi = null;
+      pendingStudent = null;
+      currentTeacherId = null;
+
+      closeCloseSystemConfirm();
+      saveState();
+      syncSystemLockView(false);
+    }
+
+    // ==================== 第二种：暂时停用 ====================
+    function openPauseSystemConfirm() {
+      const timeVal = document.getElementById("pause-until-time").value;
+      if (!timeVal) {
+        alert(t("adPauseNeedTime"));
+        return;
+      }
+      document.getElementById("pause-confirm-desc").textContent = t("pauseConfirmDesc")(timeVal);
+      document.getElementById("pause-sys-modal").classList.remove("hidden");
+    }
+
+    function closePauseSystemConfirm() {
+      document.getElementById("pause-sys-modal").classList.add("hidden");
+    }
+
+    function confirmPauseSystem() {
+      const timeVal = document.getElementById("pause-until-time").value;
+      if (!timeVal) {
+        alert(t("adPauseNeedTime"));
+        return;
+      }
+      commitAllAdminChanges(false);
+      state.systemStatus = "PAUSED";
+      state.pausedUntil = timeVal;
+
+      adminBypassLock = false;
+      activeSesi = null;
+      pendingStudent = null;
+      currentTeacherId = null;
+
+      closePauseSystemConfirm();
+      saveState();
+      syncSystemLockView(false);
+    }
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) {
+        syncSystemLockView(true);
+      }
+    });
+
+    setInterval(() => {
+      if (adminBypassLock) return;
+      const latest = loadState();
+      if (latest.systemStatus !== state.systemStatus || latest.pausedUntil !== state.pausedUntil) {
+        state = latest;
+        syncSystemLockView(false);
+      }
+    }, 800);
+
+    setLang("bm");
+    if (!syncSystemLockView(false)) {
+      showSection("page-entry");
+    }
+  </script>
+</body>
+</html>
