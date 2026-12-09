@@ -1,0 +1,15 @@
+{
+  "name": "Sistem PRS",
+  "short_name": "PRS",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#3730a3",
+  "theme_color": "#3730a3",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
